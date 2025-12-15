@@ -48,7 +48,7 @@ export default function Home() {
             <span className="text-primary-500">Organized & Secure</span>
           </h1>
           <p className="text-xl text-gray-600 dark:text-gray-400 mb-8">
-            Store, search, and retrieve your favorite code snippets instantly.
+            Store, search, and retrieve your favorite code snippets and prompts instantly.
             Never lose that perfect solution again.
           </p>
           <SignedOut>
@@ -76,7 +76,7 @@ export default function Home() {
             </div>
             <h3 className="text-xl font-semibold mb-2">Lightning Fast</h3>
             <p className="text-gray-600 dark:text-gray-400">
-              Search and retrieve your snippets in milliseconds. No waiting, just coding.
+              Search and retrieve your snippets and prompts in milliseconds. No waiting, just coding & prompting.
             </p>
           </div>
 
