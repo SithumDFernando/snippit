@@ -10,6 +10,7 @@ export default function RatingWidget() {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [remainingAttempts, setRemainingAttempts] = useState<number | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,6 +31,8 @@ export default function RatingWidget() {
         throw new Error(data.error || 'Failed to submit feedback');
       }
 
+      const data = await response.json();
+      setRemainingAttempts(data.remainingAttempts);
       setSubmitted(true);
       setRating(0);
       setComment('');
@@ -42,8 +45,15 @@ export default function RatingWidget() {
 
   if (submitted) {
     return (
-      <div className="p-4 rounded-lg bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 text-center">
-        Thanks for your feedback! 🎉
+      <div className="p-4 rounded-lg bg-green-50 dark:bg-green-900/20 text-center">
+        <p className="text-green-600 dark:text-green-400 font-medium mb-1">
+          Thanks for your feedback! 🎉
+        </p>
+        {remainingAttempts !== null && remainingAttempts < 3 && (
+          <p className="text-sm text-green-600/80 dark:text-green-400/80">
+            You can submit {remainingAttempts} more {remainingAttempts === 1 ? 'time' : 'times'} today.
+          </p>
+        )}
       </div>
     );
   }
