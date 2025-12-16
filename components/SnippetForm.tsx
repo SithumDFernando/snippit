@@ -37,9 +37,10 @@ const LANGUAGES: (Language | 'custom')[] = [
 
 interface SnippetFormProps {
   snippet?: Snippet;
+  onSuccess?: () => void;
 }
 
-export default function SnippetForm({ snippet }: SnippetFormProps) {
+export default function SnippetForm({ snippet, onSuccess }: SnippetFormProps) {
   const router = useRouter();
   const isEditing = !!snippet;
 
@@ -112,8 +113,12 @@ export default function SnippetForm({ snippet }: SnippetFormProps) {
         throw new Error(`Failed to ${isEditing ? 'update' : 'create'} snippet`);
       }
 
-      router.push(isEditing ? `/snippets/${snippet.id}` : '/dashboard');
-      router.refresh();
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        router.push(isEditing ? `/snippets/${snippet.id}` : '/dashboard');
+        router.refresh();
+      }
     } catch (err) {
       setError(`Failed to ${isEditing ? 'update' : 'create'} snippet. Please try again.`);
     } finally {

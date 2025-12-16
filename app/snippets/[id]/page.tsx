@@ -132,7 +132,14 @@ export default function SnippetDetail({ params }: { params: { id: string } }) {
                   Cancel Edit
                 </button>
               </div>
-              <SnippetForm snippet={snippet} />
+              <SnippetForm 
+                snippet={snippet} 
+                onSuccess={() => {
+                  setIsEditing(false);
+                  fetchSnippet();
+                  router.refresh();
+                }}
+              />
             </div>
           ) : (
             <>

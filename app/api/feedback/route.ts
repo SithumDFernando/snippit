@@ -22,16 +22,15 @@ export async function POST(request: NextRequest) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const { data: existingFeedback } = await supabase
+    const { data: todaysFeedback } = await supabase
       .from('app_feedback')
-      .select('*')
+      .select('id')
       .eq('user_id', userId)
-      .gte('created_at', today.toISOString())
-      .single();
+      .gte('created_at', today.toISOString());
 
-    if (existingFeedback) {
+    if (todaysFeedback && todaysFeedback.length >= 3) {
       return NextResponse.json(
-        { error: 'You can only submit feedback once per day' },
+        { error: 'You can only submit 3 feedbacks per day' },
         { status: 429 }
       );
     }
@@ -53,7 +52,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json(data, { status: 201 });
+    // Calculate remaining attempts
+    const currentCount = todaysFeedback ? todaysFeedback.length : 0;
+    const remainingAttempts = 3 - (currentCount + 1);
+
+    return NextResponse.json({ ...data, remainingAttempts }, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 401 });
   }
