@@ -10,7 +10,15 @@ export async function GET() {
 
     const { data, error } = await supabase
       .from('snippets')
-      .select('*')
+      .select(`
+        *,
+        snippet_tags (
+          tag:tags (
+            id,
+            name
+          )
+        )
+      `)
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
 
@@ -29,7 +37,7 @@ export async function POST(request: NextRequest) {
   try {
     const userId = await getCurrentUserId();
     const body = await request.json();
-    const { title, code, language } = body;
+    const { title, code, language, custom_language, tags } = body;
 
     if (!title || !code || !language) {
       return NextResponse.json(
@@ -40,7 +48,8 @@ export async function POST(request: NextRequest) {
 
     const supabase = getServerSupabase();
 
-    const { data, error } = await supabase
+    // 1. Create the snippet
+    const { data: snippet, error: snippetError } = await supabase
       .from('snippets')
       .insert([
         {
@@ -48,16 +57,57 @@ export async function POST(request: NextRequest) {
           title,
           code,
           language,
+          custom_language,
         },
       ])
       .select()
       .single();
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    if (snippetError) {
+      return NextResponse.json({ error: snippetError.message }, { status: 500 });
     }
 
-    return NextResponse.json(data, { status: 201 });
+    // 2. Handle Tags
+    if (tags && Array.isArray(tags) && tags.length > 0) {
+      const tagIds: string[] = [];
+
+      for (const tagName of tags) {
+        // Try to find existing tag
+        const { data: existingTag } = await supabase
+          .from('tags')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('name', tagName)
+          .single();
+
+        if (existingTag) {
+          tagIds.push(existingTag.id);
+        } else {
+          // Create new tag
+          const { data: newTag, error: tagError } = await supabase
+            .from('tags')
+            .insert([{ user_id: userId, name: tagName }])
+            .select('id')
+            .single();
+
+          if (!tagError && newTag) {
+            tagIds.push(newTag.id);
+          }
+        }
+      }
+
+      // Link tags to snippet
+      if (tagIds.length > 0) {
+        const snippetTags = tagIds.map((tagId) => ({
+          snippet_id: snippet.id,
+          tag_id: tagId,
+        }));
+
+        await supabase.from('snippet_tags').insert(snippetTags);
+      }
+    }
+
+    return NextResponse.json(snippet, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 401 });
   }
